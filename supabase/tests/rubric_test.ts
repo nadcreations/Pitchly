@@ -4,8 +4,7 @@ import { DIMENSIONS, RUBRIC_VERSION, weightedOverall, letterBand } from "../func
 Deno.test("rubric version", () => assertEquals(RUBRIC_VERSION, "htc.v1"));
 
 Deno.test("weights sum to 1.0", () => {
-  const sum = DIMENSIONS.reduce((a, d) => a + d.weight, 0);
-  assertEquals(Math.round(sum * 100) / 100, 1.0);
+  assertEquals(DIMENSIONS.reduce((a, d) => a + d.weight, 0), 1.0);
 });
 
 Deno.test("weighted overall rounds correctly", () => {
@@ -24,4 +23,9 @@ Deno.test("letter band boundaries", () => {
   assertEquals(letterBand(69), "D");
   assertEquals(letterBand(60), "D");
   assertEquals(letterBand(59), "F");
+});
+
+Deno.test("missing dimension scores default to 0", () => {
+  assertEquals(weightedOverall({}), 0);
+  assertEquals(weightedOverall({ rapport: 100 }), 15);
 });
