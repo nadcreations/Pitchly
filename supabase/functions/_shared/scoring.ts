@@ -1,10 +1,9 @@
 import { buildScoringPrompt, type ClaudeClient } from "./claude.ts";
 import { validateScorecard, type ValidationResult } from "./scorecard_schema.ts";
 import { RUBRIC_VERSION } from "./rubric.ts";
+import { MIN_USER_TURNS } from "./constants.ts";
 import type { DbPort } from "./ports.ts";
 import type { SessionStatus } from "./types.ts";
-
-const MIN_USER_TURNS = 2;
 
 export interface ScoreDeps { db: DbPort; claude: ClaudeClient; sessionId: string; }
 
