@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+
+# Claude Code — local, machine-specific state
+.claude/settings.local.json
+.claude/*.lock
+.claude/scheduled_tasks.lock
+
+# Xcode — user-specific state
+*.xcuserstate
+xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Xcode — build output
+DerivedData/
+build/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Secrets / local config (never commit API keys)
+.env
+.env.*
+*.xcconfig.local
+Secrets.local.xcconfig
