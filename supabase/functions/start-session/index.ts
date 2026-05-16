@@ -8,6 +8,7 @@ export interface StartDeps {
   getPersona(id: string): Promise<{ id: string; scenario_id: string; voice_id: string; system_prompt: string } | null>;
   createSession(userId: string, scenarioId: string, personaId: string): Promise<{ id: string }>;
   attachVendorCall(sessionId: string, vendorCallId: string): Promise<void>;
+  setSessionFailed(sessionId: string): Promise<void>;
   vendor: VoiceVendorClient;
   webhookUrl: string;
 }
@@ -16,36 +17,49 @@ export async function handleStartSession(req: Request, d: StartDeps): Promise<Re
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "method not allowed" }), { status: 405, headers: JSON_HEADERS });
   }
-  const user = await d.authUser(req);
-  if (!user) {
-    return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: JSON_HEADERS });
-  }
-  let body: { personaId?: string };
   try {
-    body = await req.json();
-  } catch {
-    body = {};
-  }
-  if (!body.personaId) {
-    return new Response(JSON.stringify({ error: "personaId required" }), { status: 400, headers: JSON_HEADERS });
-  }
-  try {
-    const persona = await d.getPersona(body.personaId);
+    const user = await d.authUser(req);
+    if (!user) {
+      return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: JSON_HEADERS });
+    }
+    let parsed: unknown;
+    try {
+      parsed = await req.json();
+    } catch {
+      parsed = null;
+    }
+    const personaId =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as { personaId?: unknown }).personaId
+        : undefined;
+    if (typeof personaId !== "string" || personaId.length === 0) {
+      return new Response(JSON.stringify({ error: "personaId required" }), { status: 400, headers: JSON_HEADERS });
+    }
+    const persona = await d.getPersona(personaId);
     if (!persona) {
       return new Response(JSON.stringify({ error: "persona not found" }), { status: 404, headers: JSON_HEADERS });
     }
     const session = await d.createSession(user.id, persona.scenario_id, persona.id);
-    const call = await d.vendor.createCall({
-      systemPrompt: persona.system_prompt,
-      voiceId: persona.voice_id,
-      webhookUrl: d.webhookUrl,
-      sessionId: session.id,
-    });
-    await d.attachVendorCall(session.id, call.vendorCallId);
-    return new Response(
-      JSON.stringify({ sessionId: session.id, clientToken: call.clientToken }),
-      { status: 200, headers: JSON_HEADERS },
-    );
+    try {
+      const call = await d.vendor.createCall({
+        systemPrompt: persona.system_prompt,
+        voiceId: persona.voice_id,
+        webhookUrl: d.webhookUrl,
+        sessionId: session.id,
+      });
+      await d.attachVendorCall(session.id, call.vendorCallId);
+      return new Response(
+        JSON.stringify({ sessionId: session.id, clientToken: call.clientToken }),
+        { status: 200, headers: JSON_HEADERS },
+      );
+    } catch (err) {
+      // The session row exists but the call could not be started/attached.
+      // Best-effort mark it terminal so it is not a silent "in_progress"
+      // orphan that voice-webhook (correlates by vendor_call_id) can never
+      // finalize. Swallow cleanup errors so the original cause surfaces.
+      await d.setSessionFailed(session.id).catch(() => {});
+      throw err;
+    }
   } catch (err) {
     console.error("start-session failed:", err);
     return new Response(JSON.stringify({ error: "internal error" }), { status: 500, headers: JSON_HEADERS });
@@ -62,6 +76,10 @@ if (import.meta.main) {
     const deps: StartDeps = {
       authUser: async (r) => {
         const jwt = r.headers.get("authorization")?.replace("Bearer ", "") ?? "";
+        // Any non-user outcome (invalid/expired token OR a transient auth
+        // fault) is treated as unauthenticated -> 401. Throwing on transient
+        // errors would misclassify the common invalid-token case as 500,
+        // a worse failure mode; 401 lets the client re-auth/retry.
         const { data } = await sb.auth.getUser(jwt);
         return data.user ? { id: data.user.id } : null;
       },
@@ -86,6 +104,10 @@ if (import.meta.main) {
       },
       attachVendorCall: async (id, vc) => {
         const { error } = await sb.from("sessions").update({ vendor_call_id: vc }).eq("id", id);
+        if (error) throw error;
+      },
+      setSessionFailed: async (id) => {
+        const { error } = await sb.from("sessions").update({ status: "failed" }).eq("id", id);
         if (error) throw error;
       },
       vendor: new VapiVoiceVendor(Deno.env.get("VAPI_API_KEY")!),

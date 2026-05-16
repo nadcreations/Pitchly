@@ -8,6 +8,7 @@ function deps(overrides: Partial<StartDeps> = {}): StartDeps {
     getPersona: () => Promise.resolve({ id: "p1", scenario_id: "sc1", voice_id: "voice_warm_male", system_prompt: "BE JORDAN" }),
     createSession: () => Promise.resolve({ id: "sess1" }),
     attachVendorCall: () => Promise.resolve(),
+    setSessionFailed: () => Promise.resolve(),
     vendor: new FakeVoiceVendor(),
     webhookUrl: "https://h/voice-webhook",
     ...overrides,
@@ -23,6 +24,11 @@ Deno.test("unauthenticated -> 401", async () => {
 
 Deno.test("missing personaId -> 400", async () => {
   const res = await handleStartSession(post({}), deps());
+  assertEquals(res.status, 400);
+});
+
+Deno.test("non-object body -> 400", async () => {
+  const res = await handleStartSession(post(42), deps());
   assertEquals(res.status, 400);
 });
 
@@ -45,8 +51,18 @@ Deno.test("non-POST -> 405", async () => {
   assertEquals(res.status, 405);
 });
 
-Deno.test("downstream throw -> 500", async () => {
+Deno.test("createSession throwing -> 500", async () => {
   const res = await handleStartSession(post({ personaId: "p1" }),
     deps({ createSession: () => Promise.reject(new Error("db down")) }));
   assertEquals(res.status, 500);
+});
+
+Deno.test("vendor.createCall throwing -> 500 and session marked failed (no orphan)", async () => {
+  let failed: string | null = null;
+  const res = await handleStartSession(post({ personaId: "p1" }), deps({
+    vendor: { createCall: () => Promise.reject(new Error("vapi down")) },
+    setSessionFailed: (id: string) => { failed = id; return Promise.resolve(); },
+  }));
+  assertEquals(res.status, 500);
+  assertEquals(failed, "sess1");
 });
