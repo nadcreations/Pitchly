@@ -1,7 +1,10 @@
 import type { Turn, Scorecard, SessionStatus } from "./types.ts";
 
 export interface SessionRecord {
-  id: string; user_id: string; status: SessionStatus; turns: Turn[];
+  id: string;
+  user_id: string;
+  status: SessionStatus;
+  turns: Turn[];
 }
 
 export interface DbPort {
