@@ -31,5 +31,7 @@ build/
 # Secrets / local config (never commit API keys)
 .env
 .env.*
+!.env.example
+!supabase/.env.example
 *.xcconfig.local
 Secrets.local.xcconfig

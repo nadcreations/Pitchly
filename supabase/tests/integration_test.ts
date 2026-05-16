@@ -43,7 +43,7 @@ Deno.test("start -> webhook -> score (all fakes, hardened handlers)", async () =
       Promise.resolve(Object.values(sessions).find((s) => s.vendor_call_id === v) ?? null),
     upsertTranscript: (id, t) => { transcripts[id] = t as any[]; return Promise.resolve(); },
     setSessionStatus: (id, st) => { sessions[id].status = st; return Promise.resolve(); },
-    finalizeSession: () => Promise.resolve(),
+    finalizeSession: () => Promise.resolve(), // endedAt/duration not asserted here
   };
   let scoredId = "";
   const whRes = await handleVoiceWebhook(
