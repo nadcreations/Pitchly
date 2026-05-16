@@ -1,3 +1,6 @@
+# Git worktrees (isolated workspaces)
+.worktrees/
+
 # macOS
 .DS_Store
 
