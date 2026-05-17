@@ -9,6 +9,7 @@ public protocol SupabaseGateway: Sendable {
     func fetchPersonas(scenarioID: String) async throws -> [Persona]
     func fetchHistory() async throws -> [SessionSummary]
     func fetchScorecard(sessionID: String) async throws -> Scorecard?
+    func fetchSessionStatus(_ sessionID: String) async throws -> SessionStatus
     func fetchProgress() async throws -> ProgressSummary?
     func loadProfile() async throws -> Profile?
     func saveProfile(_ profile: Profile) async throws
@@ -33,6 +34,8 @@ public final class FakeSupabaseGateway: SupabaseGateway, @unchecked Sendable {
     public var historySeed: [SessionSummary] = []
     public var scorecardSeed: [String: Scorecard] = [:]
     public var progressSeed: ProgressSummary?
+    public var sessionStatusQueue: [SessionStatus] = []
+    private var _lastStatus: SessionStatus = .scoring
     public var errorNext = false
 
     /// One-shot error injection. Reads+resets `errorNext` under the lock so it
@@ -74,6 +77,11 @@ public final class FakeSupabaseGateway: SupabaseGateway, @unchecked Sendable {
     public func fetchScorecard(sessionID: String) async throws -> Scorecard? {
         try guardError()
         return scorecardSeed[sessionID]
+    }
+    public func fetchSessionStatus(_ sessionID: String) async throws -> SessionStatus {
+        try guardError()
+        if !sessionStatusQueue.isEmpty { _lastStatus = sessionStatusQueue.removeFirst() }
+        return _lastStatus
     }
     public func fetchProgress() async throws -> ProgressSummary? {
         try guardError()
