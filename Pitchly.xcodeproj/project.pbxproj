@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		1E771373048DCBDDFF45F7C5 /* PitchlyCore in Frameworks */ = {isa = PBXBuildFile; productRef = BB36F4D141FCCDCD5A69B54A /* PitchlyCore */; };
+		BD831BD68218195A21C63109 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = CB3E23D2729C121609F9CACC /* Supabase */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		5C258E372FB8B11B001ADD37 /* Pitchly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pitchly.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -13,6 +18,8 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5C258E392FB8B11B001ADD37 /* Pitchly */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = Pitchly;
 			sourceTree = "<group>";
 		};
@@ -23,6 +30,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1E771373048DCBDDFF45F7C5 /* PitchlyCore in Frameworks */,
+				BD831BD68218195A21C63109 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -65,6 +74,8 @@
 			);
 			name = Pitchly;
 			packageProductDependencies = (
+				BB36F4D141FCCDCD5A69B54A /* PitchlyCore */,
+				CB3E23D2729C121609F9CACC /* Supabase */,
 			);
 			productName = Pitchly;
 			productReference = 5C258E372FB8B11B001ADD37 /* Pitchly.app */;
@@ -94,6 +105,10 @@
 			);
 			mainGroup = 5C258E2E2FB8B11B001ADD37;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7A9AD9334688328DF0C530F5 /* XCLocalSwiftPackageReference "PitchlyCore" */,
+				AE87BF13619A26BD16321604 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5C258E382FB8B11B001ADD37 /* Products */;
 			projectDirPath = "";
@@ -332,6 +347,37 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		7A9AD9334688328DF0C530F5 /* XCLocalSwiftPackageReference "PitchlyCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = PitchlyCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AE87BF13619A26BD16321604 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BB36F4D141FCCDCD5A69B54A /* PitchlyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A9AD9334688328DF0C530F5 /* XCLocalSwiftPackageReference "PitchlyCore" */;
+			productName = PitchlyCore;
+		};
+		CB3E23D2729C121609F9CACC /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AE87BF13619A26BD16321604 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 5C258E2F2FB8B11B001ADD37 /* Project object */;
 }

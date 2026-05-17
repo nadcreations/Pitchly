@@ -33,3 +33,4 @@ build/
 .env.*
 *.xcconfig.local
 Secrets.local.xcconfig
+Pitchly/Secrets.xcconfig
