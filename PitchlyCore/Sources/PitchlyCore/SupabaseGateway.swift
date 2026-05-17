@@ -1,0 +1,83 @@
+import Foundation
+
+public protocol SupabaseGateway: Sendable {
+    var currentUserID: String? { get }
+    func signInWithApple(idToken: String, nonce: String) async throws
+    func signOut() async throws
+    func currentAccessToken() async throws -> String
+    func fetchScenarios() async throws -> [Scenario]
+    func fetchPersonas(scenarioID: String) async throws -> [Persona]
+    func fetchHistory() async throws -> [SessionSummary]
+    func fetchScorecard(sessionID: String) async throws -> Scorecard?
+    func fetchProgress() async throws -> ProgressSummary?
+    func loadProfile() async throws -> Profile?
+    func saveProfile(_ profile: Profile) async throws
+}
+
+public struct GatewayError: Error, Equatable {
+    public let message: String
+    public init(message: String) { self.message = message }
+}
+
+/// In-memory gateway for tests, SwiftUI previews, and pre-credential dev.
+/// Test/preview-only: seed properties are not synchronized; drive from a
+/// single context (as tests do). `@unchecked Sendable` is deliberate.
+public final class FakeSupabaseGateway: SupabaseGateway, @unchecked Sendable {
+    public init() {}
+    private let lock = NSLock()
+    private var _userID: String?
+    private var _profile: Profile?
+
+    public var scenariosSeed: [Scenario] = []
+    public var personasSeed: [Persona] = []
+    public var historySeed: [SessionSummary] = []
+    public var scorecardSeed: [String: Scorecard] = [:]
+    public var progressSeed: ProgressSummary?
+    public var errorNext = false
+
+    private func guardError() throws {
+        if errorNext { errorNext = false; throw GatewayError(message: "seeded error") }
+    }
+    public var currentUserID: String? { lock.withLock { _userID } }
+
+    public func signInWithApple(idToken: String, nonce: String) async throws {
+        try guardError()
+        lock.withLock { _userID = "fake-user" }
+    }
+    public func signOut() async throws {
+        lock.withLock { _userID = nil; _profile = nil }
+    }
+    public func currentAccessToken() async throws -> String {
+        try guardError()
+        guard currentUserID != nil else { throw GatewayError(message: "not signed in") }
+        return "fake-access-token"
+    }
+    public func fetchScenarios() async throws -> [Scenario] {
+        try guardError()
+        return scenariosSeed
+    }
+    public func fetchPersonas(scenarioID: String) async throws -> [Persona] {
+        try guardError()
+        return personasSeed.filter { $0.scenarioID == scenarioID }
+    }
+    public func fetchHistory() async throws -> [SessionSummary] {
+        try guardError()
+        return historySeed
+    }
+    public func fetchScorecard(sessionID: String) async throws -> Scorecard? {
+        try guardError()
+        return scorecardSeed[sessionID]
+    }
+    public func fetchProgress() async throws -> ProgressSummary? {
+        try guardError()
+        return progressSeed
+    }
+    public func loadProfile() async throws -> Profile? {
+        try guardError()
+        return lock.withLock { _profile }
+    }
+    public func saveProfile(_ profile: Profile) async throws {
+        try guardError()
+        lock.withLock { _profile = profile }
+    }
+}
