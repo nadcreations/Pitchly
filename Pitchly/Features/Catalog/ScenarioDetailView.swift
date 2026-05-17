@@ -11,8 +11,12 @@ struct ScenarioDetailView: View {
             Label(scenario.stage.title, systemImage: "target")
             Label(scenario.difficulty.rawValue.capitalized, systemImage: "chart.bar")
             Spacer()
-            Button { } label: { Text("Start Practice (Plan 2b)").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).disabled(true)
+            NavigationLink {
+                LiveSessionView(scenario: scenario, gateway: gateway)
+            } label: {
+                Text("Start Practice").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
         }.padding().navigationTitle("Scenario")
     }
 }

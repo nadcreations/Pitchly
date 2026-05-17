@@ -6,6 +6,7 @@ import PitchlyCore
 struct PitchlyApp: App {
     @State private var app: AppModel
     let container: ModelContainer
+    let liveDeps: LiveDeps
 
     init() {
         func infoString(_ key: String) -> String {
@@ -23,6 +24,12 @@ struct PitchlyApp: App {
         } else {
             gateway = FakeSupabaseGateway()
         }
+        let functionsBase = (try? PitchlyConfig(dict: dict))?.functionsBaseURL
+            ?? URL(string: "https://invalid.local")!
+        let useFake = (try? PitchlyConfig(dict: dict)) == nil
+        liveDeps = LiveDeps(
+            api: StartSessionAPI(baseURL: functionsBase, transport: URLSessionTransport()),
+            makeController: { useFake ? FakeVoiceCallController() as VoiceCallController : VapiVoiceCallController() as VoiceCallController })
         _app = State(initialValue: AppModel(gateway: gateway))
         container = try! ModelContainer(
             for: CachedScenario.self,
@@ -33,6 +40,7 @@ struct PitchlyApp: App {
         WindowGroup {
             RootView()
                 .environment(app)
+                .environment(\.liveDeps, liveDeps)
         }
         .modelContainer(container)
     }
