@@ -52,6 +52,13 @@ unless root.package_references.any? { |r| r.is_a?(Xcodeproj::Project::Object::XC
   target.frameworks_build_phase.files << bf
 end
 
+# Microphone usage description (app target uses GENERATE_INFOPLIST_FILE).
+# Idempotent: only sets if absent so re-runs don't churn the project.
+mic_desc = 'Pitchly uses your microphone so you can speak with the AI buyer during live practice calls.'
+target.build_configurations.each do |config|
+  config.build_settings['INFOPLIST_KEY_NSMicrophoneUsageDescription'] ||= mic_desc
+end
+
 project.save
 
 # Shared scheme so `xcodebuild -scheme Pitchly` works headlessly

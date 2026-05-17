@@ -22,7 +22,7 @@ struct PitchlyApp: App {
         if let config = try? PitchlyConfig(dict: dict) {
             gateway = SupabaseGatewayLive(config: config)
         } else {
-            gateway = FakeSupabaseGateway()
+            gateway = SampleData.makeSeededFakeGateway()
         }
         let functionsBase = (try? PitchlyConfig(dict: dict))?.functionsBaseURL
             ?? URL(string: "https://invalid.local")!

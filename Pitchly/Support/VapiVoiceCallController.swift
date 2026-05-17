@@ -1,3 +1,4 @@
+import AVFAudio
 import Combine
 import Foundation
 import PitchlyCore
@@ -5,42 +6,45 @@ import Vapi
 
 /// Live voice-call controller backed by the Vapi iOS SDK.
 ///
-/// The `clientToken` supplied by the Pitchly backend is the Vapi assistant ID.
-/// `Vapi.start(assistantId:)` creates a web call via the Vapi API and joins the
-/// resulting Daily room; the SDK's `eventPublisher` (a Combine publisher) emits
-/// lifecycle events which are forwarded to `onState` on the MainActor.
+/// The `clientToken` from the Pitchly backend is the Vapi assistant ID.
+/// `Vapi.start(assistantId:)` creates a web call and joins the Daily room;
+/// the SDK's Combine `eventPublisher` emits lifecycle events forwarded to
+/// `onState` on the MainActor. The subscription lives for the controller's
+/// lifetime (released in deinit) so a connection-drop `.error` is never lost
+/// to an early teardown; `end()` requests a stop and lets the SDK's real
+/// terminal/error event drive state, with a bounded fallback so the UI never
+/// hangs if the SDK goes silent.
 @MainActor
 final class VapiVoiceCallController: VoiceCallController {
     var onState: (@MainActor (VoiceCallState) -> Void)?
 
     private var vapi: Vapi?
     private var cancellable: AnyCancellable?
+    private var terminalObserved = false
+    private var fallbackTask: Task<Void, Never>?
 
     func start(clientToken: String) async throws {
-        onState?(.connecting)
+        // Pre-flight microphone permission so we fail cleanly instead of
+        // crashing on first Daily mic access.
+        let granted = await AVAudioApplication.requestRecordPermission()
+        guard granted else { throw VoiceCallError.micPermissionDenied }
 
-        // Vapi(publicKey:) takes the Vapi project public key.
-        // The Pitchly backend embeds this in the clientToken it returns from
-        // start-session; for the web-call flow the token is the assistant ID
-        // and the publicKey must be configured via the project.  We initialise
-        // Vapi with an empty public key and drive the call through
-        // start(assistantId:) which is the correct "join call from token" path.
+        onState?(.connecting)
         let instance = Vapi(publicKey: "")
         self.vapi = instance
 
-        // Subscribe to the Combine publisher before starting the call so we
-        // don't miss early events.  Callbacks can arrive on any thread; we
-        // explicitly hop to MainActor before invoking onState.
         cancellable = instance.eventPublisher
-            .sink { [weak self] event in
+            .sink { event in
                 Task { @MainActor [weak self] in
                     guard let self else { return }
                     switch event {
                     case .callDidStart:
                         self.onState?(.active)
                     case .callDidEnd:
+                        self.markTerminal()
                         self.onState?(.ended)
                     case .error:
+                        self.markTerminal()
                         self.onState?(.failed)
                     default:
                         break
@@ -48,19 +52,29 @@ final class VapiVoiceCallController: VoiceCallController {
                 }
             }
 
-        // start(assistantId:) hits the Vapi REST API to create the web call
-        // then joins the Daily room.  The returned WebCallResponse is unused
-        // here; lifecycle is tracked entirely via eventPublisher.
         try await instance.start(assistantId: clientToken)
     }
 
     func end() async {
-        // stop() is non-async and non-throwing; it internally dispatches a Task
-        // that calls call?.leave().  We call onState(.ended) after requesting
-        // the stop so the UI transitions immediately.
+        guard !terminalObserved else { return }
         vapi?.stop()
+        fallbackTask?.cancel()
+        fallbackTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard let self, !Task.isCancelled, !self.terminalObserved else { return }
+            self.terminalObserved = true
+            self.onState?(.ended)
+        }
+    }
+
+    private func markTerminal() {
+        terminalObserved = true
+        fallbackTask?.cancel()
+        fallbackTask = nil
+    }
+
+    deinit {
         cancellable?.cancel()
-        cancellable = nil
-        onState?(.ended)
+        fallbackTask?.cancel()
     }
 }

@@ -4,9 +4,11 @@ public enum VoiceCallState: Equatable, Sendable {
     case connecting, active, ended, failed
 }
 
-public struct VoiceCallError: Error, Equatable {
-    public let message: String
-    public init(message: String) { self.message = message }
+public enum VoiceCallError: Error, Equatable {
+    case micPermissionDenied
+    case message(String)
+    /// Preserves the original `VoiceCallError(message:)` call sites.
+    public init(message: String) { self = .message(message) }
 }
 
 /// Abstracts the voice-vendor SDK so session orchestration is unit-testable.

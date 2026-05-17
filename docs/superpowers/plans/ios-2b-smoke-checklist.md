@@ -37,6 +37,9 @@ Run on a physical device (microphone required).
 - [ ] Sign in with Apple completes and persists across relaunch.
 - [ ] "Start Practice" obtains a session + client token from `start-session`
       (no "Connecting…" hang; failures show the failure screen, not a spinner).
+- [ ] First "Start Practice" prompts for microphone access (the app
+      pre-flights mic permission). If denied, a failure screen with written
+      Settings guidance appears — the app does NOT crash.
 - [ ] The Vapi call connects: you hear the AI buyer persona speak.
 - [ ] Speaking is picked up; the persona responds; you can interrupt it.
 - [ ] "End Call" ends the Vapi call cleanly (no audio bleed, no crash).
@@ -54,6 +57,13 @@ Run on a physical device (microphone required).
   Vapi audio or Claude scoring.
 - Live mode requires a physical device; the simulator has no usable microphone
   for the Vapi call.
+- Orphaned `created`/`in_progress` sessions from a pre-call failure (e.g. the
+  call never started after `start-session` created the row) are reclaimed by
+  the backend reaper, not the client. No Vapi webhook fires when the call never
+  started, so the client only best-effort tears down locally.
+- A full in-app mic-permission block-screen with a one-tap "Open Settings" deep
+  link is a follow-up. Denied permission currently surfaces as a failure screen
+  with written Settings guidance ("Settings › Pitchly"), not a crash.
 
 ## D. Regression gate (automated — must pass before this checklist)
 
