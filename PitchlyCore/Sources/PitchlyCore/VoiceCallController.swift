@@ -33,5 +33,5 @@ public final class FakeVoiceCallController: VoiceCallController {
         if autoActivate { onState?(.active) }
     }
     public func end() async { onState?(.ended) }
-    public func emit(_ s: VoiceCallState) { onState?(s) }
+    func emit(_ s: VoiceCallState) { onState?(s) }
 }

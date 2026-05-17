@@ -16,6 +16,7 @@ import Testing
 }
 
 @Test func fakeSessionStatusErrorInjection() async {
-    let g = FakeSupabaseGateway(); g.errorNext = true
+    let g = FakeSupabaseGateway()
+    g.errorNext = true
     await #expect(throws: Error.self) { _ = try await g.fetchSessionStatus("s1") }
 }

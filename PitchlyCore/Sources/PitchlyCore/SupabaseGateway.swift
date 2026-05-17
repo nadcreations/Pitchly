@@ -9,6 +9,7 @@ public protocol SupabaseGateway: Sendable {
     func fetchPersonas(scenarioID: String) async throws -> [Persona]
     func fetchHistory() async throws -> [SessionSummary]
     func fetchScorecard(sessionID: String) async throws -> Scorecard?
+
     func fetchSessionStatus(_ sessionID: String) async throws -> SessionStatus
     func fetchProgress() async throws -> ProgressSummary?
     func loadProfile() async throws -> Profile?

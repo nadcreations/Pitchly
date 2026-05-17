@@ -27,5 +27,5 @@ import Testing
 @Test func fakeControllerStartCanThrow() async {
     let c = FakeVoiceCallController()
     c.startError = true
-    await #expect(throws: Error.self) { try await c.start(clientToken: "t") }
+    await #expect(throws: VoiceCallError.self) { try await c.start(clientToken: "t") }
 }
