@@ -1,9 +1,23 @@
 import Foundation
 
+/// Stub HTTP transport that always returns a valid `StartSessionResponse`
+/// JSON payload for offline/fake mode. Never touches the network.
+public struct FakeStartSessionTransport: HTTPTransport, Sendable {
+    public init() {}
+    public func send(_ request: URLRequest) async throws -> (Data, Int) {
+        let json = #"{"sessionId":"sample-session","clientToken":"sample-client-token"}"#
+        return (Data(json.utf8), 200)
+    }
+}
+
 /// Bundled sample content so the app is fully usable offline (no backend
 /// credentials). Powers the FAKE gateway path; not used when real Supabase
 /// credentials are configured.
 public enum SampleData {
+    /// Single source of truth for the offline session identifier. Every piece
+    /// of seeded data that references a session key must use this constant so
+    /// the scorecard lookup and `startSession` response stay in sync.
+    public static let sessionID = "sample-session"
     public static let scenarios: [Scenario] = [
         Scenario(
             id: "sample-discovery-warm",
@@ -65,7 +79,7 @@ public enum SampleData {
 
     public static let scorecard: Scorecard = Scorecard(
         id: "sample-scorecard",
-        sessionID: "sample-session",
+        sessionID: sessionID,
         overall: 84,
         letter: "B+",
         dimensions: [
@@ -129,14 +143,25 @@ public enum SampleData {
         }
     }
 
+    /// A `StartSessionAPI` wired to the offline stub transport.
+    /// The stub always returns `sessionId == SampleData.sessionID` and a
+    /// non-empty `clientToken` without touching the network.
+    public static var fakeStartSessionAPI: StartSessionAPI {
+        StartSessionAPI(
+            baseURL: URL(string: "https://sample.local")!,
+            transport: FakeStartSessionTransport()
+        )
+    }
+
     /// A FakeSupabaseGateway pre-seeded so the documented offline core loop
     /// works: browse catalog → open scenario → Start Practice → fake call →
     /// scoring resolves to this scorecard.
     public static func makeSeededFakeGateway() -> FakeSupabaseGateway {
         let g = FakeSupabaseGateway()
+        g.userIDSeed = "fake-user"
         g.scenariosSeed = scenarios
         g.personasSeed = personas
-        g.scorecardSeed = [scorecard.sessionID: scorecard]
+        g.scorecardSeed = [sessionID: scorecard]
         // Drive fetchSessionStatus straight to a scored state so the scoring
         // wait resolves and the scorecard renders in the offline loop.
         g.sessionStatusQueue = [.scored, .scored, .scored, .scored, .scored]
@@ -152,7 +177,7 @@ public enum SampleData {
             lastSessionAt: Date(timeIntervalSince1970: 1_747_440_000)
         )
         g.historySeed = [
-            SessionSummary(id: "sample-session",
+            SessionSummary(id: sessionID,
                            scenarioID: "sample-discovery-warm",
                            personaID: "persona-sample-discovery-warm",
                            status: .scored,

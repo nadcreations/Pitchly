@@ -27,8 +27,11 @@ struct PitchlyApp: App {
         let functionsBase = (try? PitchlyConfig(dict: dict))?.functionsBaseURL
             ?? URL(string: "https://invalid.local")!
         let useFake = (try? PitchlyConfig(dict: dict)) == nil
+        let liveAPI: StartSessionAPI = useFake
+            ? SampleData.fakeStartSessionAPI
+            : StartSessionAPI(baseURL: functionsBase, transport: URLSessionTransport())
         liveDeps = LiveDeps(
-            api: StartSessionAPI(baseURL: functionsBase, transport: URLSessionTransport()),
+            api: liveAPI,
             makeController: { useFake ? FakeVoiceCallController() as VoiceCallController : VapiVoiceCallController() as VoiceCallController })
         _app = State(initialValue: AppModel(gateway: gateway))
         container = try! ModelContainer(

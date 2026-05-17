@@ -39,6 +39,12 @@ public final class FakeSupabaseGateway: SupabaseGateway, @unchecked Sendable {
     private var _lastStatus: SessionStatus = .scoring
     public var errorNext = false
 
+    /// Seed a user ID so `currentAccessToken()` does not throw in offline mode.
+    public var userIDSeed: String? {
+        get { lock.withLock { _userID } }
+        set { lock.withLock { _userID = newValue } }
+    }
+
     /// One-shot error injection. Reads+resets `errorNext` under the lock so it
     /// is safe even if a test inadvertently introduces concurrency.
     private func guardError() throws {
