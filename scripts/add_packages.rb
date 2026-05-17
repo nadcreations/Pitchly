@@ -37,6 +37,21 @@ unless root.package_references.any? { |r| r.is_a?(Xcodeproj::Project::Object::XC
   target.frameworks_build_phase.files << bf2
 end
 
+vapi_url = 'https://github.com/VapiAI/ios'
+unless root.package_references.any? { |r| r.is_a?(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference) && r.repositoryURL == vapi_url }
+  vref = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
+  vref.repositoryURL = vapi_url
+  vref.requirement = { 'kind' => 'branch', 'branch' => 'main' }
+  root.package_references << vref
+  vdep = project.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
+  vdep.product_name = 'Vapi'
+  vdep.package = vref
+  target.package_product_dependencies << vdep
+  bf = project.new(Xcodeproj::Project::Object::PBXBuildFile)
+  bf.product_ref = vdep
+  target.frameworks_build_phase.files << bf
+end
+
 project.save
 
 # Shared scheme so `xcodebuild -scheme Pitchly` works headlessly

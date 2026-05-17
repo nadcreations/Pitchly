@@ -80,4 +80,11 @@ final class SupabaseGatewayLive: SupabaseGateway, @unchecked Sendable {
     func saveProfile(_ profile: Profile) async throws {
         try await client.from("profiles").upsert(profile).execute()
     }
+
+    func fetchSessionStatus(_ sessionID: String) async throws -> SessionStatus {
+        struct Row: Decodable { let status: SessionStatus }
+        let row: Row = try await client.from("sessions")
+            .select("status").eq("id", value: sessionID).single().execute().value
+        return row.status
+    }
 }

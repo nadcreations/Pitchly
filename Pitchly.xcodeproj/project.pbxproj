@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		1E771373048DCBDDFF45F7C5 /* PitchlyCore in Frameworks */ = {isa = PBXBuildFile; productRef = BB36F4D141FCCDCD5A69B54A /* PitchlyCore */; };
 		BD831BD68218195A21C63109 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = CB3E23D2729C121609F9CACC /* Supabase */; };
+		D2FD446F91FD17A154EADA0B /* Vapi in Frameworks */ = {isa = PBXBuildFile; productRef = AC5ABA675A456AB0F3E8791A /* Vapi */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 			files = (
 				1E771373048DCBDDFF45F7C5 /* PitchlyCore in Frameworks */,
 				BD831BD68218195A21C63109 /* Supabase in Frameworks */,
+				D2FD446F91FD17A154EADA0B /* Vapi in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -76,6 +78,7 @@
 			packageProductDependencies = (
 				BB36F4D141FCCDCD5A69B54A /* PitchlyCore */,
 				CB3E23D2729C121609F9CACC /* Supabase */,
+				AC5ABA675A456AB0F3E8791A /* Vapi */,
 			);
 			productName = Pitchly;
 			productReference = 5C258E372FB8B11B001ADD37 /* Pitchly.app */;
@@ -108,6 +111,7 @@
 			packageReferences = (
 				7A9AD9334688328DF0C530F5 /* XCLocalSwiftPackageReference "PitchlyCore" */,
 				AE87BF13619A26BD16321604 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				F80E2914058EFD01DBD98438 /* XCRemoteSwiftPackageReference "ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5C258E382FB8B11B001ADD37 /* Products */;
@@ -364,9 +368,22 @@
 				minimumVersion = 2.0.0;
 			};
 		};
+		F80E2914058EFD01DBD98438 /* XCRemoteSwiftPackageReference "ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/VapiAI/ios";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		AC5ABA675A456AB0F3E8791A /* Vapi */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F80E2914058EFD01DBD98438 /* XCRemoteSwiftPackageReference "ios" */;
+			productName = Vapi;
+		};
 		BB36F4D141FCCDCD5A69B54A /* PitchlyCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 7A9AD9334688328DF0C530F5 /* XCLocalSwiftPackageReference "PitchlyCore" */;
