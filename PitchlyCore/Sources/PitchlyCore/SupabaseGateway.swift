@@ -35,8 +35,15 @@ public final class FakeSupabaseGateway: SupabaseGateway, @unchecked Sendable {
     public var progressSeed: ProgressSummary?
     public var errorNext = false
 
+    /// One-shot error injection. Reads+resets `errorNext` under the lock so it
+    /// is safe even if a test inadvertently introduces concurrency.
     private func guardError() throws {
-        if errorNext { errorNext = false; throw GatewayError(message: "seeded error") }
+        let shouldThrow = lock.withLock {
+            guard errorNext else { return false }
+            errorNext = false
+            return true
+        }
+        if shouldThrow { throw GatewayError(message: "seeded error") }
     }
     public var currentUserID: String? { lock.withLock { _userID } }
 

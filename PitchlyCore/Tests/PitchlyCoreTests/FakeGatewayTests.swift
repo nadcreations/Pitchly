@@ -12,9 +12,10 @@ import Testing
     try await g.saveProfile(p)
     #expect(try await g.loadProfile()?.role == .coach)
     let tok = try await g.currentAccessToken()
-    #expect(!tok.isEmpty)
+    #expect(tok == "fake-access-token")
     try await g.signOut()
     #expect(g.currentUserID == nil)
+    await #expect(throws: GatewayError.self) { _ = try await g.currentAccessToken() }
 }
 
 @Test func fakeGatewaySeededReads() async throws {
@@ -25,4 +26,8 @@ import Testing
     #expect(s.count == 1)
     g.errorNext = true
     await #expect(throws: Error.self) { _ = try await g.fetchScenarios() }
+    // One-shot semantics: flag resets, next call succeeds.
+    #expect(g.errorNext == false)
+    let s2 = try await g.fetchScenarios()
+    #expect(s2.count == 1)
 }
