@@ -13,7 +13,17 @@ import Testing
 }
 
 @Test func configThrowsOnMissingKey() {
-    #expect(throws: PitchlyConfig.ConfigError.self) {
+    #expect(throws: PitchlyConfig.ConfigError.missing("SUPABASE_ANON_KEY")) {
         _ = try PitchlyConfig(dict: ["SUPABASE_URL": "https://x.supabase.co"])
+    }
+}
+
+@Test func configThrowsOnEmptyValue() {
+    #expect(throws: PitchlyConfig.ConfigError.missing("SUPABASE_ANON_KEY")) {
+        _ = try PitchlyConfig(dict: [
+            "SUPABASE_URL": "https://x.supabase.co",
+            "SUPABASE_ANON_KEY": "",
+            "FUNCTIONS_BASE_URL": "https://x.functions.supabase.co",
+        ])
     }
 }
