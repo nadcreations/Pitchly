@@ -18,11 +18,19 @@ private func wait(_ g: FakeSupabaseGateway, maxWaitSeconds: Int = 120) -> Scorin
 }
 
 @MainActor
-@Test func abandonedAndFailedTerminate() async {
-    let g1 = FakeSupabaseGateway(); g1.sessionStatusQueue = [.abandoned]
-    let m1 = wait(g1); await m1.run(); #expect(m1.outcome == .abandoned)
-    let g2 = FakeSupabaseGateway(); g2.sessionStatusQueue = [.failed]
-    let m2 = wait(g2); await m2.run(); #expect(m2.outcome == .failed)
+@Test func abandonedTerminates() async {
+    let g = FakeSupabaseGateway(); g.sessionStatusQueue = [.abandoned]
+    let m = wait(g)
+    await m.run()
+    #expect(m.outcome == .abandoned)
+}
+
+@MainActor
+@Test func failedTerminates() async {
+    let g = FakeSupabaseGateway(); g.sessionStatusQueue = [.failed]
+    let m = wait(g)
+    await m.run()
+    #expect(m.outcome == .failed)
 }
 
 @MainActor

@@ -12,7 +12,7 @@ public struct VoiceCallError: Error, Equatable {
 /// Abstracts the voice-vendor SDK so session orchestration is unit-testable.
 @MainActor
 public protocol VoiceCallController: AnyObject {
-    var onState: ((VoiceCallState) -> Void)? { get set }
+    var onState: (@MainActor (VoiceCallState) -> Void)? { get set }
     func start(clientToken: String) async throws
     func end() async
 }
@@ -21,7 +21,7 @@ public protocol VoiceCallController: AnyObject {
 @MainActor
 public final class FakeVoiceCallController: VoiceCallController {
     public init() {}
-    public var onState: ((VoiceCallState) -> Void)?
+    public var onState: (@MainActor (VoiceCallState) -> Void)?
     public var autoActivate = true
     public var startError = false
     public private(set) var lastToken: String?

@@ -27,6 +27,7 @@ public final class ScoringWaitModel {
     public func run() async {
         var waited = 0
         while true {
+            // Gateway errors are treated as still-scoring; the loop will time out naturally.
             let status = (try? await gateway.fetchSessionStatus(sessionID)) ?? .scoring
             switch status {
             case .scored: outcome = .scored(sessionID); return

@@ -43,7 +43,7 @@ private func gatewayWithPersona() -> FakeSupabaseGateway {
     try? await g.signInWithApple(idToken: "i", nonce: "n")
     let m = model(gateway: g, controller: FakeVoiceCallController())
     await m.begin()
-    guard case .failed = m.phase else { Issue.record("expected failed"); return }
+    #expect(m.phase == .failed("No prospect is configured for this scenario."))
 }
 
 @MainActor
@@ -52,7 +52,7 @@ private func gatewayWithPersona() -> FakeSupabaseGateway {
     try? await g.signInWithApple(idToken: "i", nonce: "n")
     let m = model(gateway: g, code: 401, controller: FakeVoiceCallController())
     await m.begin()
-    guard case .failed = m.phase else { Issue.record("expected failed"); return }
+    #expect(m.phase == .failed("Couldn't start the call. Try again."))
 }
 
 @MainActor
@@ -63,7 +63,7 @@ private func gatewayWithPersona() -> FakeSupabaseGateway {
     let m = model(gateway: g, controller: c)
     await m.begin()
     c.emit(.failed)
-    guard case .failed = m.phase else { Issue.record("expected failed"); return }
+    #expect(m.phase == .failed("The call dropped. Your progress wasn't scored."))
 }
 
 @MainActor
@@ -72,7 +72,6 @@ private func gatewayWithPersona() -> FakeSupabaseGateway {
     try? await g.signInWithApple(idToken: "i", nonce: "n")
     let m = model(gateway: g, controller: FakeVoiceCallController())
     m.softTargetSeconds = 3
-    await m.begin()
     m.advanceClock(seconds: 2); #expect(m.overSoftTarget == false)
     m.advanceClock(seconds: 1); #expect(m.overSoftTarget == true)
 }
