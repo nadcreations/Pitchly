@@ -9,6 +9,7 @@ import Testing
     m.role = .coach
     m.dealValueRange = .midHigh
     try await m.save()
+    #expect(m.isSaving == false)
     let saved = try await g.loadProfile()
     #expect(saved?.role == .coach)
     #expect(saved?.typicalDealValue == DealValueRange.midHigh.midpoint)
@@ -22,5 +23,15 @@ import Testing
     m.role = .setter
     m.dealValueRange = nil
     try await m.save()
-    #expect(try await g.loadProfile()?.typicalDealValue == nil)
+    let saved = try await g.loadProfile()
+    #expect(saved?.role == .setter)
+    #expect(saved?.typicalDealValue == nil)
+}
+
+@MainActor
+@Test func onboardingSaveThrowsWhenSignedOut() async {
+    let g = FakeSupabaseGateway()
+    let m = OnboardingModel(gateway: g)
+    await #expect(throws: GatewayError.self) { try await m.save() }
+    #expect(m.isSaving == false)
 }

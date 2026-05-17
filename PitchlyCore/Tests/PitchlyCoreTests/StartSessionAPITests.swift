@@ -31,7 +31,7 @@ private let base = URL(string: "https://x.functions.supabase.co")!
 
 @Test func startSessionServerError() async {
     let api = StartSessionAPI(baseURL: base, transport: StubTransport { _ in (Data("boom".utf8), 500) })
-    await #expect(throws: APIError.self) {
+    await #expect(throws: APIError.server(500)) {
         _ = try await api.startSession(personaID: "p1", accessToken: "jwt")
     }
 }

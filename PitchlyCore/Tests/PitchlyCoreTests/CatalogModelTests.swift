@@ -21,5 +21,6 @@ private func scn(_ id: String, _ stage: Stage, _ order: Int) -> Scenario {
     let g = FakeSupabaseGateway(); g.errorNext = true
     let m = CatalogModel(gateway: g)
     await m.load()
-    if case .failed = m.state {} else { Issue.record("expected failed") }
+    guard case .failed(let msg) = m.state else { Issue.record("expected failed"); return }
+    #expect(msg == "Couldn't load scenarios. Pull to retry.")
 }

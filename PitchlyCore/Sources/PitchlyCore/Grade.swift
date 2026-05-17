@@ -1,5 +1,3 @@
-import Foundation
-
 public enum Grade {
     /// Mirrors the backend rubric letter bands (htc.v1).
     public static func letter(for overall: Int) -> String {

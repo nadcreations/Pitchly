@@ -9,8 +9,12 @@ public final class ScorecardModel {
     private let gateway: SupabaseGateway
     private let sessionID: String
 
-    public init(gateway: SupabaseGateway, sessionID: String) {
-        self.gateway = gateway; self.sessionID = sessionID
+    public init(
+        gateway: SupabaseGateway,
+        sessionID: String
+    ) {
+        self.gateway = gateway
+        self.sessionID = sessionID
     }
 
     public func load() async {

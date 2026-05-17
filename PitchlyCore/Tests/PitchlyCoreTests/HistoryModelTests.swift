@@ -24,5 +24,6 @@ import Foundation
     let g = FakeSupabaseGateway(); g.errorNext = true
     let m = HistoryModel(gateway: g)
     await m.load()
-    if case .failed = m.state {} else { Issue.record("expected failed") }
+    guard case .failed(let msg) = m.state else { Issue.record("expected failed"); return }
+    #expect(msg == "Couldn't load your history.")
 }

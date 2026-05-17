@@ -23,3 +23,13 @@ import Testing
     try await m.signOut()
     #expect(m.phase == .signedOut)
 }
+
+@MainActor
+@Test func loadProfileErrorResolvesToNeedsOnboarding() async throws {
+    let g = FakeSupabaseGateway()
+    try await g.signInWithApple(idToken: "id", nonce: "n")
+    let m = AppModel(gateway: g)
+    g.errorNext = true   // loadProfile throws; AppModel tolerates via try?
+    await m.refreshPhase()
+    #expect(m.phase == .needsOnboarding)
+}

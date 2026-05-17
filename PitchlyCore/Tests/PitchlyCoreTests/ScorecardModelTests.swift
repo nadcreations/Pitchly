@@ -18,5 +18,15 @@ import Foundation
     let g = FakeSupabaseGateway()
     let m = ScorecardModel(gateway: g, sessionID: "nope")
     await m.load()
-    if case .failed = m.state {} else { Issue.record("expected failed") }
+    guard case .failed(let msg) = m.state else { Issue.record("expected failed"); return }
+    #expect(msg == "Scorecard not ready yet.")
+}
+
+@MainActor
+@Test func scorecardThrowIsFailed() async {
+    let g = FakeSupabaseGateway(); g.errorNext = true
+    let m = ScorecardModel(gateway: g, sessionID: "s1")
+    await m.load()
+    guard case .failed(let msg) = m.state else { Issue.record("expected failed"); return }
+    #expect(msg == "Couldn't load this scorecard.")
 }
