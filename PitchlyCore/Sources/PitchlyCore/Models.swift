@@ -44,7 +44,7 @@ public struct Scenario: Codable, Sendable, Identifiable, Equatable {
     public let difficulty: Difficulty
     public let description: String
     public let sortOrder: Int
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case id, slug, title, stage, difficulty, description
         case sortOrder = "sort_order"
     }
@@ -57,7 +57,7 @@ public struct Persona: Codable, Sendable, Identifiable, Equatable {
     public let voiceID: String
     public let systemPrompt: String
     public let difficulty: Difficulty
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case id, name, difficulty
         case scenarioID = "scenario_id"
         case voiceID = "voice_id"
@@ -66,6 +66,8 @@ public struct Persona: Codable, Sendable, Identifiable, Equatable {
 }
 
 public struct ScoreDimension: Codable, Sendable, Equatable, Identifiable {
+    /// `id == key`. The backend rubric guarantees the 6 dimension keys are
+    /// unique within a scorecard, so this is a safe stable identity.
     public var id: String { key }
     public let key: String
     public let label: String
@@ -73,20 +75,21 @@ public struct ScoreDimension: Codable, Sendable, Equatable, Identifiable {
     public let weight: Double
     public let evidenceQuote: String
     public let tsMs: Int
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case key, label, score, weight
         case evidenceQuote = "evidence_quote"
         case tsMs = "ts_ms"
     }
 }
 
-public struct BetterLine: Codable, Sendable, Equatable, Identifiable {
-    public var id: Int { tsMs }
+/// Not `Identifiable`: the backend does not guarantee `ts_ms` is unique within
+/// a scorecard, so there is no safe stable id. Views iterate by index.
+public struct BetterLine: Codable, Sendable, Equatable {
     public let tsMs: Int
     public let youSaid: String
     public let suggested: String
     public let why: String
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case tsMs = "ts_ms"
         case youSaid = "you_said"
         case suggested, why
@@ -97,6 +100,9 @@ public struct Scorecard: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     public let sessionID: String
     public let overall: Int
+    /// Backend rubric emits exactly "A"/"B"/"C"/"D"/"F". Kept as `String`
+    /// (not an enum) so an unexpected value degrades gracefully in the UI
+    /// rather than failing the entire scorecard decode.
     public let letter: String
     public let dimensions: [ScoreDimension]
     public let strengths: [String]
@@ -106,7 +112,7 @@ public struct Scorecard: Codable, Sendable, Equatable, Identifiable {
     public let rubricVersion: String
     public let modelVersion: String
     public let createdAt: Date
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case id, overall, letter, dimensions, strengths, gaps, summary
         case sessionID = "session_id"
         case betterLines = "better_lines"
@@ -123,7 +129,7 @@ public struct SessionSummary: Codable, Sendable, Identifiable, Equatable {
     public let status: SessionStatus
     public let durationSeconds: Int?
     public let createdAt: Date
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case id, status
         case scenarioID = "scenario_id"
         case personaID = "persona_id"
@@ -138,7 +144,7 @@ public struct ProgressSummary: Codable, Sendable, Equatable {
     public let perDimensionAvg: [String: Int]
     public let bestGrade: String?
     public let lastSessionAt: Date?
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case sessionsCompleted = "sessions_completed"
         case avgOverall = "avg_overall"
         case perDimensionAvg = "per_dimension_avg"
@@ -152,10 +158,18 @@ public struct Profile: Codable, Sendable, Equatable {
     public var displayName: String?
     public var role: RoleType
     public var typicalDealValue: Double?
-    public init(id: String, displayName: String? = nil, role: RoleType = .closer, typicalDealValue: Double? = nil) {
-        self.id = id; self.displayName = displayName; self.role = role; self.typicalDealValue = typicalDealValue
+    public init(
+        id: String,
+        displayName: String? = nil,
+        role: RoleType = .closer,
+        typicalDealValue: Double? = nil
+    ) {
+        self.id = id
+        self.displayName = displayName
+        self.role = role
+        self.typicalDealValue = typicalDealValue
     }
-    enum CodingKeys: String, CodingKey {
+    private enum CodingKeys: String, CodingKey {
         case id, role
         case displayName = "display_name"
         case typicalDealValue = "typical_deal_value"

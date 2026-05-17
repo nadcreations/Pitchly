@@ -20,8 +20,19 @@ enum Fixtures {
     {"sessions_completed":3,"avg_overall":74,"per_dimension_avg":{"rapport":70},
      "best_grade":"B","last_session_at":"2026-05-16T00:00:00Z"}
     """
+    static let progressNulls = """
+    {"sessions_completed":0,"avg_overall":0,"per_dimension_avg":{},
+     "best_grade":null,"last_session_at":null}
+    """
     static let session = """
     {"id":"s1","scenario_id":"sc1","persona_id":"p1","status":"scored",
      "duration_seconds":240,"created_at":"2026-05-16T00:00:00Z"}
+    """
+    static let sessionNoDuration = """
+    {"id":"s2","scenario_id":"sc1","persona_id":"p1","status":"scoring",
+     "duration_seconds":null,"created_at":"2026-05-16T00:00:00Z"}
+    """
+    static let startSession = """
+    {"sessionId":"s9","clientToken":"tok"}
     """
 }
