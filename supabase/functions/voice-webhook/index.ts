@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { MIN_USER_TURNS } from "../_shared/constants.ts";
+import { normalizeVapiWebhook } from "../_shared/vendor_webhook.ts";
 
 export interface WebhookDb {
   findSessionByVendorCall(v: string): Promise<{ id: string; status: string } | null>;
@@ -8,28 +9,42 @@ export interface WebhookDb {
   finalizeSession(sessionId: string, endedAt: string, durationSeconds: number): Promise<void>;
 }
 
+// Internal envelope produced by the vendor normalizer. handleVoiceWebhook only
+// ever sees this shape — the vendor-specific Vapi parsing lives in
+// vendor_webhook.ts so swapping vendors does not touch the handler.
+interface InternalEvent {
+  event: "end-of-call";
+  call: { id: string };
+  transcript: Array<{ role?: string; [k: string]: unknown }>;
+  endedAt?: string;
+  durationSeconds?: number;
+}
+
 export async function handleVoiceWebhook(
   req: Request,
   db: WebhookDb,
   triggerScore: (sessionId: string) => Promise<void>,
   verifySig: (req: Request, raw: string) => boolean,
+  normalize: (raw: unknown) => InternalEvent | null = normalizeVapiWebhook as (r: unknown) => InternalEvent | null,
 ): Promise<Response> {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
   const raw = await req.text();
   if (!verifySig(req, raw)) return new Response("unauthorized", { status: 401 });
-  let p: {
-    event?: string;
-    call?: { id?: string };
-    transcript?: unknown;
-    endedAt?: string;
-    durationSeconds?: number;
-  };
+  let parsed: unknown;
   try {
-    p = JSON.parse(raw);
+    parsed = JSON.parse(raw);
   } catch {
     return new Response("bad request: invalid JSON", { status: 400 });
   }
-  if (p.event !== "end-of-call") return new Response("ignored", { status: 200 });
+
+  // Accept either a Vapi-shaped envelope ({ message: { type, ... } }) or the
+  // pre-normalized internal shape ({ event, call, transcript, ... }). The
+  // internal shape is what existing tests use; normalize() returns null when
+  // the payload is not an end-of-call we care about.
+  const p: InternalEvent | null = isInternalEnvelope(parsed)
+    ? (parsed as InternalEvent)
+    : normalize(parsed);
+  if (!p || p.event !== "end-of-call") return new Response("ignored", { status: 200 });
 
   try {
     const session = await db.findSessionByVendorCall(p.call?.id ?? "");
@@ -59,8 +74,17 @@ export async function handleVoiceWebhook(
   }
 }
 
+// A payload is the pre-normalized internal envelope if it carries the literal
+// `event: "end-of-call"` discriminator. Any other shape (including Vapi's
+// `{ message: { ... } }`) falls through to the vendor normalizer.
+function isInternalEnvelope(v: unknown): boolean {
+  return !!v && typeof v === "object" && (v as { event?: unknown }).event === "end-of-call";
+}
+
 function makeVerifier(secret: string) {
-  return (req: Request, _raw: string) => req.headers.get("x-vendor-secret") === secret;
+  // Vapi attaches `server.secret` to its server-messages as the `x-vapi-secret`
+  // request header. Authenticate against that.
+  return (req: Request, _raw: string) => req.headers.get("x-vapi-secret") === secret;
 }
 
 if (import.meta.main) {
