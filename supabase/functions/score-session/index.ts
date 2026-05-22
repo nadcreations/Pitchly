@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { scoreSessionCore } from "../_shared/scoring.ts";
 import { AnthropicClaudeClient, type ClaudeClient } from "../_shared/claude.ts";
 import { SupabaseDbPort } from "../_shared/supabase_db.ts";

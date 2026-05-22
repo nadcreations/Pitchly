@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { DbPort, SessionRecord } from "./ports.ts";
 import { DIMENSIONS } from "./rubric.ts";
 import type { Scorecard, SessionStatus } from "./types.ts";

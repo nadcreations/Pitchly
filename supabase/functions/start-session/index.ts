@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { VapiVoiceVendor, type VoiceVendorClient } from "../_shared/vendor.ts";
 
 const JSON_HEADERS = { "content-type": "application/json" };

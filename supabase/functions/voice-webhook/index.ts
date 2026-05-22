@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { MIN_USER_TURNS } from "../_shared/constants.ts";
 import { normalizeVapiWebhook } from "../_shared/vendor_webhook.ts";
 
