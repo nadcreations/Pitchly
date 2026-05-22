@@ -14,6 +14,7 @@
 
 /* Begin PBXFileReference section */
 		5C258E372FB8B11B001ADD37 /* Pitchly.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pitchly.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		617A6EF8022BCDC2E7D98602 /* Secrets.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = Secrets.xcconfig; path = Pitchly/Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -45,6 +46,7 @@
 			children = (
 				5C258E392FB8B11B001ADD37 /* Pitchly */,
 				5C258E382FB8B11B001ADD37 /* Products */,
+				617A6EF8022BCDC2E7D98602 /* Secrets.xcconfig */,
 			);
 			sourceTree = "<group>";
 		};
@@ -66,6 +68,7 @@
 				5C258E332FB8B11B001ADD37 /* Sources */,
 				5C258E342FB8B11B001ADD37 /* Frameworks */,
 				5C258E352FB8B11B001ADD37 /* Resources */,
+				0CB2D93DF0F6CE81309B8228 /* Inject custom Info.plist keys from xcconfig */,
 			);
 			buildRules = (
 			);
@@ -132,6 +135,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		0CB2D93DF0F6CE81309B8228 /* Inject custom Info.plist keys from xcconfig */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Inject custom Info.plist keys from xcconfig";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "set -euo pipefail\nPLIST=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\necho \"inject-info-plist: PLIST=$PLIST exists=$([ -f \"$PLIST\" ] && echo yes || echo no)\"\necho \"inject-info-plist: SUPABASE_URL_len=${#SUPABASE_URL} FUNCTIONS_BASE_URL_len=${#FUNCTIONS_BASE_URL} SUPABASE_ANON_KEY_len=${#SUPABASE_ANON_KEY}\"\n[ -f \"$PLIST\" ] || { echo \"warning: Info.plist not found — skipping\"; exit 0; }\ninject() {\n  local key=\"$1\" value=\"$2\"\n  [ -z \"$value\" ] && return 0\n  /usr/libexec/PlistBuddy -c \"Add :${key} string ${value}\" \"$PLIST\" 2>/dev/null     || /usr/libexec/PlistBuddy -c \"Set :${key} ${value}\" \"$PLIST\"\n}\ninject SUPABASE_URL       \"${SUPABASE_URL:-}\"\ninject SUPABASE_ANON_KEY  \"${SUPABASE_ANON_KEY:-}\"\ninject FUNCTIONS_BASE_URL \"${FUNCTIONS_BASE_URL:-}\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		5C258E332FB8B11B001ADD37 /* Sources */ = {
@@ -267,6 +292,7 @@
 		};
 		5C258E452FB8B11E001ADD37 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 617A6EF8022BCDC2E7D98602 /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -274,12 +300,13 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 4LWJW5QR9R;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pitchly uses your microphone so you can speak with the AI buyer during live practice calls.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pitchly uses your microphone so you can speak with the AI buyer during live practice calls.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -300,6 +327,7 @@
 		};
 		5C258E462FB8B11E001ADD37 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 617A6EF8022BCDC2E7D98602 /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -307,12 +335,13 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 4LWJW5QR9R;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pitchly uses your microphone so you can speak with the AI buyer during live practice calls.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pitchly uses your microphone so you can speak with the AI buyer during live practice calls.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

@@ -59,6 +59,57 @@ target.build_configurations.each do |config|
   config.build_settings['INFOPLIST_KEY_NSMicrophoneUsageDescription'] ||= mic_desc
 end
 
+# Wire Pitchly/Secrets.xcconfig (gitignored) as the app target's base build
+# configuration. The xcconfig defines SUPABASE_URL / SUPABASE_ANON_KEY /
+# FUNCTIONS_BASE_URL → exposed to build phases as env vars. A post-generation
+# build phase below injects them into Info.plist via PlistBuddy (Apple's
+# INFOPLIST_KEY_* mechanism only honors a fixed set of Apple-defined keys;
+# custom keys get silently dropped). Re-runnable idempotently; if the xcconfig
+# is absent the vars resolve to empty and PitchlyApp falls back to fake mode.
+secrets_path = 'Pitchly/Secrets.xcconfig'
+secrets_ref = project.files.find { |f| f.path == secrets_path || f.real_path.to_s.end_with?(secrets_path) }
+secrets_ref ||= project.new_file(secrets_path)
+target.build_configurations.each do |config|
+  config.base_configuration_reference = secrets_ref
+  # Clean up the prior (futile) INFOPLIST_KEY_* attempt for custom keys.
+  %w[INFOPLIST_KEY_SUPABASE_URL INFOPLIST_KEY_SUPABASE_ANON_KEY INFOPLIST_KEY_FUNCTIONS_BASE_URL].each do |k|
+    config.build_settings.delete(k)
+  end
+  # Disable Xcode 14+ User Script Sandboxing so the inject phase below can
+  # PlistBuddy-write the generated Info.plist. Without this the sandbox grants
+  # the plist as INPUT only and PlistBuddy silently fails to save.
+  config.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
+end
+
+# Post-generation Run Script phase: inject custom keys into Info.plist.
+# Always update the phase's script + paths so changes here propagate; the phase
+# itself is created at most once (idempotent on name).
+inject_phase_name = 'Inject custom Info.plist keys from xcconfig'
+phase = target.build_phases.find { |p| p.respond_to?(:name) && p.name == inject_phase_name }
+phase ||= target.new_shell_script_build_phase(inject_phase_name)
+phase.shell_path = '/bin/bash'
+phase.shell_script = <<~SH
+  set -euo pipefail
+  PLIST="${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"
+  echo "inject-info-plist: PLIST=$PLIST exists=$([ -f "$PLIST" ] && echo yes || echo no)"
+  echo "inject-info-plist: SUPABASE_URL_len=${#SUPABASE_URL} FUNCTIONS_BASE_URL_len=${#FUNCTIONS_BASE_URL} SUPABASE_ANON_KEY_len=${#SUPABASE_ANON_KEY}"
+  [ -f "$PLIST" ] || { echo "warning: Info.plist not found — skipping"; exit 0; }
+  inject() {
+    local key="$1" value="$2"
+    [ -z "$value" ] && return 0
+    /usr/libexec/PlistBuddy -c "Add :${key} string ${value}" "$PLIST" 2>/dev/null \
+      || /usr/libexec/PlistBuddy -c "Set :${key} ${value}" "$PLIST"
+  }
+  inject SUPABASE_URL       "${SUPABASE_URL:-}"
+  inject SUPABASE_ANON_KEY  "${SUPABASE_ANON_KEY:-}"
+  inject FUNCTIONS_BASE_URL "${FUNCTIONS_BASE_URL:-}"
+SH
+# Declaring the Info.plist as an input forces Xcode to schedule this script
+# AFTER ProcessInfoPlistFile (which generates it). Empty output_paths keeps
+# the phase running every build (the resulting "no outputs" warning is fine).
+phase.input_paths = ['$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)']
+phase.output_paths = []
+
 project.save
 
 # Shared scheme so `xcodebuild -scheme Pitchly` works headlessly
