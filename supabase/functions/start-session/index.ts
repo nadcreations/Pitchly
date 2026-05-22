@@ -110,7 +110,10 @@ if (import.meta.main) {
         const { error } = await sb.from("sessions").update({ status: "failed" }).eq("id", id);
         if (error) throw error;
       },
-      vendor: new VapiVoiceVendor(Deno.env.get("VAPI_API_KEY")!),
+      vendor: new VapiVoiceVendor(
+        Deno.env.get("VAPI_API_KEY")!,
+        Deno.env.get("VENDOR_WEBHOOK_SECRET")!,
+      ),
       webhookUrl: `${Deno.env.get("PUBLIC_FUNCTIONS_BASE_URL")!}/voice-webhook`,
     };
     return handleStartSession(req, deps);

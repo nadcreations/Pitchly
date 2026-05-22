@@ -25,7 +25,11 @@ export class FakeVoiceVendor implements VoiceVendorClient {
 
 // Vapi specifics isolated here. Exact field names verified during the vendor spike.
 export class VapiVoiceVendor implements VoiceVendorClient {
-  constructor(private apiKey: string, private fetchImpl: typeof fetch = fetch) {}
+  constructor(
+    private apiKey: string,
+    private webhookSecret: string,
+    private fetchImpl: typeof fetch = fetch,
+  ) {}
 
   async createCall(a: CreateCallArgs): Promise<CreateCallResult> {
     const res = await this.fetchImpl("https://api.vapi.ai/call/web", {
@@ -41,7 +45,9 @@ export class VapiVoiceVendor implements VoiceVendorClient {
           voice: { provider: "11labs", voiceId: a.voiceId },
         },
         metadata: { sessionId: a.sessionId },
-        server: { url: a.webhookUrl },
+        // server.secret is sent back by Vapi as the `x-vapi-secret` header on
+        // each server-message callback so the webhook can authenticate it.
+        server: { url: a.webhookUrl, secret: this.webhookSecret },
       }),
     });
     if (!res.ok) {
