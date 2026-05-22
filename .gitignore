@@ -35,3 +35,4 @@ build/
 !supabase/.env.example
 *.xcconfig.local
 Secrets.local.xcconfig
+supabase/.temp/
