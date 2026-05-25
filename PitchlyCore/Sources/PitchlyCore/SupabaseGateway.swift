@@ -2,6 +2,10 @@ import Foundation
 
 public protocol SupabaseGateway: Sendable {
     var currentUserID: String? { get }
+    /// Anonymous Supabase Auth — assigns a real `user_id` without a provider.
+    /// Used as the default sign-in path while SiwA is bypassed; idempotent
+    /// when a session already exists.
+    func signInAnonymously() async throws
     func signInWithApple(idToken: String, nonce: String) async throws
     func signOut() async throws
     func currentAccessToken() async throws -> String
@@ -57,6 +61,10 @@ public final class FakeSupabaseGateway: SupabaseGateway, @unchecked Sendable {
     }
     public var currentUserID: String? { lock.withLock { _userID } }
 
+    public func signInAnonymously() async throws {
+        try guardError()
+        lock.withLock { _userID = _userID ?? "fake-anon-user" }
+    }
     public func signInWithApple(idToken: String, nonce: String) async throws {
         try guardError()
         lock.withLock { _userID = "fake-user" }

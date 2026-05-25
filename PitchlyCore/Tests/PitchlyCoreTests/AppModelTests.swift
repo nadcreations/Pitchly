@@ -2,11 +2,26 @@ import Testing
 @testable import PitchlyCore
 
 @MainActor
-@Test func bootstrapSignedOut() async {
+@Test func bootstrapAutoAnonymousSignsInToNeedsOnboarding() async {
+    // SiwA bypassed: bootstrap should auto-sign-in anonymously and land in
+    // needsOnboarding (no profile yet).
     let g = FakeSupabaseGateway()
     let m = AppModel(gateway: g)
     await m.bootstrap()
+    #expect(m.phase == .needsOnboarding)
+    #expect(g.currentUserID != nil)
+}
+
+@MainActor
+@Test func bootstrapAnonymousSignInFailureGoesToSignedOut() async {
+    // If anonymous sign-in fails (e.g. provider disabled in Supabase, network
+    // down) the user lands in .signedOut so the UI can show a retry path.
+    let g = FakeSupabaseGateway()
+    g.errorNext = true   // signInAnonymously calls guardError
+    let m = AppModel(gateway: g)
+    await m.bootstrap()
     #expect(m.phase == .signedOut)
+    #expect(g.currentUserID == nil)
 }
 
 @MainActor

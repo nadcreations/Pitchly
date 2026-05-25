@@ -11,6 +11,10 @@ final class SupabaseGatewayLive: SupabaseGateway, @unchecked Sendable {
 
     var currentUserID: String? { client.auth.currentUser?.id.uuidString.lowercased() }
 
+    func signInAnonymously() async throws {
+        _ = try await client.auth.signInAnonymously()
+    }
+
     func signInWithApple(idToken: String, nonce: String) async throws {
         _ = try await client.auth.signInWithIdToken(
             credentials: OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: nonce))
