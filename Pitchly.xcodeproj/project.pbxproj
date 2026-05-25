@@ -20,8 +20,6 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5C258E392FB8B11B001ADD37 /* Pitchly */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-			);
 			path = Pitchly;
 			sourceTree = "<group>";
 		};
@@ -47,6 +45,7 @@
 				5C258E392FB8B11B001ADD37 /* Pitchly */,
 				5C258E382FB8B11B001ADD37 /* Products */,
 				617A6EF8022BCDC2E7D98602 /* Secrets.xcconfig */,
+				5C46A64A2FC0BE12003CAC2E /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -56,6 +55,13 @@
 				5C258E372FB8B11B001ADD37 /* Pitchly.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		5C46A64A2FC0BE12003CAC2E /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -296,12 +302,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Pitchly/Pitchly.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 4LWJW5QR9R;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Pitchly;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pitchly uses your microphone so you can speak with the AI buyer during live practice calls.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -331,12 +339,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Pitchly/Pitchly.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 4LWJW5QR9R;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Pitchly;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pitchly uses your microphone so you can speak with the AI buyer during live practice calls.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
