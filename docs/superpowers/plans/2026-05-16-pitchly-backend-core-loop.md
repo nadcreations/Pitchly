@@ -14,7 +14,101 @@
 
 ## Prerequisites (one-time, before Task 0)
 
-Install: Deno ≥ 1.45 (`brew install deno`), Supabase CLI (`brew install supabase/tap/supabase`), Docker Desktop (Supabase local stack). Accounts/keys needed before Task 6/8/12: `ANTHROPIC_API_KEY`, `VAPI_API_KEY`, `VENDOR_WEBHOOK_SECRET` (any random 32+ char string you choose). Local Supabase keys are fixed demo values printed by `supabase start`.
+Install: Deno ≥ 1.45 (`brew install deno`), Supabase CLI (`brew install supabase/tap/supabase`). **No Docker** — this project uses a **hosted Supabase project**, not the local stack. Create a free project at supabase.com. Put these in `supabase/.env` (git-ignored): `SB_URL`, `SB_ANON_KEY`, `SB_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `VENDOR_WEBHOOK_SECRET` (random 32+ chars). `ANTHROPIC_API_KEY`/`VAPI_API_KEY` are only needed for real (non-test) runs and deploy — the test suite mocks both.
+
+---
+
+## Hosted Supabase Adaptation (AUTHORITATIVE — supersedes local commands in Tasks 0–3, 9, 13)
+
+The task bodies below were written for a local Docker stack. This project runs against a **hosted** Supabase project. Where a task says `supabase start` or `supabase db reset`, use the hosted equivalents here instead. Everything else in those tasks (test code, file contents, assertions) is unchanged.
+
+**Global rules:**
+- **NEVER** run `supabase start` or `supabase db reset` against the hosted project. `db reset` is destructive on a remote. Migrations are applied **only** with `supabase db push` (non-destructive — applies pending migrations).
+- Every Deno test command is prefixed by loading the hosted env. Use this exact prefix from the `supabase/` dir's parent (worktree root):
+  ```bash
+  set -a; source supabase/.env; set +a
+  export SB_URL SB_SERVICE_ROLE_KEY SB_ANON_KEY
+  ```
+  The tests already read `SB_URL` / `SB_SERVICE_ROLE_KEY` / `SB_ANON_KEY`; with a hosted project these point at `https://<ref>.supabase.co` and the real project keys.
+- DB-backed tests create real rows on the hosted project (throwaway auth users with random-UUID emails, random slugs). This is acceptable for a dev project; clear residue via the dashboard occasionally if desired.
+
+**Task 0 — hosted replacement for Step 4 (`supabase start`):** instead, link the CLI to the remote:
+```bash
+set -a; source supabase/.env; set +a
+supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+supabase projects list   # verify the linked project shows ●
+```
+(`SUPABASE_ACCESS_TOKEN` in `.env` authenticates the CLI non-interactively.) Step 3's `.env.example` must list the hosted vars from Prerequisites. `deno.json` (Step 2) is already created and committed. Step 5 commits `config.toml` + `.env.example`.
+
+**Task 1 & Task 2 — hosted replacement for `supabase db reset`:** apply migrations to the remote:
+```bash
+supabase db push           # applies 0001 (Task 1) / 0002 (Task 2) to the hosted DB
+set -a; source supabase/.env; set +a; export SB_URL SB_SERVICE_ROLE_KEY SB_ANON_KEY
+cd supabase && deno test --allow-env --allow-net --allow-read tests/<the task's test file>
+```
+
+**Task 3 — seed becomes an idempotent migration (so `supabase db push` applies it on hosted).** Do NOT create `supabase/seed.sql`. Instead create `supabase/migrations/0003_seed_content.sql` with this exact idempotent SQL, then `supabase db push`:
+```sql
+insert into scenarios (slug,title,stage,difficulty,description,sort_order) values
+('htc-discovery-warm','Warm Inbound Discovery','discovery','easy','A prospect booked a call after consuming your content. Run a structured discovery before pitching.',1),
+('htc-discovery-skeptical','Skeptical Researcher Discovery','discovery','medium','Prospect has compared three competitors and leads with technical questions. Regain control and uncover real stakes.',2),
+('htc-objection-price','The Price Objection','objection','medium','Strong discovery done; prospect says the program is "a lot of money right now." Isolate and resolve.',3),
+('htc-objection-spouse','"I Need To Talk To My Partner"','objection','hard','Prospect defers to a partner not on the call. Handle without being pushy or losing the deal.',4),
+('htc-price-close','Price Reveal & Close','price_close','hard','Deliver the investment, handle the silence, and ask for the commitment with a concrete next step.',5),
+('htc-followup-ghost','Re-Engaging A Ghost','follow_up','medium','Prospect went dark after a strong first call. Re-open the conversation and recreate urgency honestly.',6)
+on conflict (slug) do nothing;
+
+insert into personas (scenario_id,name,voice_id,system_prompt,difficulty)
+select s.id,'Jordan Reyes','voice_warm_male',
+'You are Jordan Reyes, a 38-year-old agency owner evaluating a high-ticket coaching program to scale past a revenue plateau. You are friendly but time-poor and dislike being pitched before being understood. Stay fully in character as the buyer; never coach the seller or break role. Volunteer pain only when asked good questions. Raise a soft budget concern only if the seller pitches before discovering your situation. If the seller is abusive or off-topic, briefly end the call in character. Keep replies conversational and under 60 words.',
+'easy' from scenarios s where s.slug='htc-discovery-warm'
+and not exists (select 1 from personas p where p.name='Jordan Reyes' and p.scenario_id=s.id);
+
+insert into personas (scenario_id,name,voice_id,system_prompt,difficulty)
+select s.id,'Priya Nair','voice_neutral_female',
+'You are Priya Nair, a 31-year-old senior consultant who has researched three competing programs and opens with pointed technical questions. You are polite, analytical, and resist emotional selling. Stay in character as the buyer; do not coach the seller. Reward genuine discovery by gradually revealing that your real driver is a fear of stalling your career. Push back on vague claims. End in character if the seller is abusive. Keep replies under 60 words.',
+'medium' from scenarios s where s.slug='htc-discovery-skeptical'
+and not exists (select 1 from personas p where p.name='Priya Nair' and p.scenario_id=s.id);
+
+insert into personas (scenario_id,name,voice_id,system_prompt,difficulty)
+select s.id,'Marcus Hale','voice_warm_male',
+'You are Marcus Hale, a 45-year-old founder who is genuinely interested after a strong discovery but says the investment is "a lot of money right now." This is a real but resolvable concern tied to cash-flow timing, not disinterest. Stay in character as the buyer. If the seller acknowledges, isolates, and reframes value credibly, soften and move toward commitment; if they get defensive or discount immediately, become more guarded. End in character if abused. Keep replies under 60 words.',
+'medium' from scenarios s where s.slug='htc-objection-price'
+and not exists (select 1 from personas p where p.name='Marcus Hale' and p.scenario_id=s.id);
+
+insert into personas (scenario_id,name,voice_id,system_prompt,difficulty)
+select s.id,'Dana Whitfield','voice_neutral_female',
+'You are Dana Whitfield, a 40-year-old prospect who, near the close, says you need to talk to your partner who is not on the call. The partner concern is partly real and partly a comfort objection. Stay in character as the buyer. If the seller respectfully explores the real decision process and includes the partner constructively, become cooperative; if pressured or dismissed, retreat. End in character if abused. Keep replies under 60 words.',
+'hard' from scenarios s where s.slug='htc-objection-spouse'
+and not exists (select 1 from personas p where p.name='Dana Whitfield' and p.scenario_id=s.id);
+
+insert into personas (scenario_id,name,voice_id,system_prompt,difficulty)
+select s.id,'Theo Banks','voice_warm_male',
+'You are Theo Banks, a 36-year-old qualified buyer at the price-reveal moment. You go silent for a beat when the number is stated. Stay in character as the buyer. If the seller holds calm confidence, handles the silence without flinching, and asks clearly for the commitment with a concrete next step, agree to move forward; if they backpedal, ramble, or discount unprompted, stall. End in character if abused. Keep replies under 60 words.',
+'hard' from scenarios s where s.slug='htc-price-close'
+and not exists (select 1 from personas p where p.name='Theo Banks' and p.scenario_id=s.id);
+
+insert into personas (scenario_id,name,voice_id,system_prompt,difficulty)
+select s.id,'Renee Costa','voice_neutral_female',
+'You are Renee Costa, a 42-year-old prospect who went dark after a strong first call due to competing priorities, not lost interest. Stay in character as the buyer. Open guarded and slightly apologetic. If the seller re-engages with relevance and honest urgency rather than guilt or fake scarcity, re-open the conversation; if they are pushy or manipulative, disengage politely. End in character if abused. Keep replies under 60 words.',
+'medium' from scenarios s where s.slug='htc-followup-ghost'
+and not exists (select 1 from personas p where p.name='Renee Costa' and p.scenario_id=s.id);
+```
+Task 3's test (`supabase_db_test.ts` seed block) and its assertions are unchanged; only the apply step becomes `supabase db push`. Update the File Structure note: `seed.sql` is replaced by `migrations/0003_seed_content.sql`.
+
+**Task 9 — hosted replacement:** the remote already has schema + seed from earlier `supabase db push`, so do NOT run `supabase db reset`. Just:
+```bash
+set -a; source supabase/.env; set +a; export SB_URL SB_SERVICE_ROLE_KEY SB_ANON_KEY
+cd supabase && deno test --allow-env --allow-net --allow-read tests/supabase_db_test.ts
+```
+
+**Task 13 — hosted replacement for Step 4 (full suite):**
+```bash
+supabase db push   # ensure all migrations (incl. 0003 seed) are applied to the hosted DB
+set -a; source supabase/.env; set +a; export SB_URL SB_SERVICE_ROLE_KEY SB_ANON_KEY
+cd supabase && deno task test
+```
+The `supabase/README.md` (Task 13 Step 3) "Run locally" section is replaced with a "Hosted setup" section: `supabase link --project-ref <ref> --password <db pw>` → `supabase db push` → fill `supabase/.env` → tests run with the env prefix above. Deploy section unchanged (`supabase functions deploy start-session voice-webhook score-session`); point the Vapi assistant `server.url` at `https://<ref>.functions.supabase.co/voice-webhook` with header `x-vendor-secret: $VENDOR_WEBHOOK_SECRET`.
 
 ---
 

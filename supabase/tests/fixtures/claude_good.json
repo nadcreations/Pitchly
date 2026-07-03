@@ -1,0 +1,19 @@
+{
+  "overall": 0,
+  "letter": "",
+  "dimensions": [
+    {"key":"rapport","label":"Rapport & Frame Control","score":70,"weight":0.15,"evidence_quote":"Nice to meet you","ts_ms":1200},
+    {"key":"discovery","label":"Discovery Depth","score":80,"weight":0.25,"evidence_quote":"What's driving this now?","ts_ms":4000},
+    {"key":"fit","label":"Pitch–Need Fit","score":65,"weight":0.15,"evidence_quote":"Here's the program","ts_ms":9000},
+    {"key":"objection","label":"Objection Handling","score":75,"weight":0.20,"evidence_quote":"I hear you on budget","ts_ms":15000},
+    {"key":"closing","label":"Closing & Next-Step Control","score":60,"weight":0.20,"evidence_quote":"Shall we lock it in?","ts_ms":21000},
+    {"key":"composure","label":"Composure & Tonality","score":85,"weight":0.05,"evidence_quote":"steady pace","ts_ms":21500}
+  ],
+  "strengths": ["Strong discovery questions","Calm under the price objection"],
+  "gaps": ["Pitched slightly early","Soft final ask"],
+  "better_lines": [
+    {"ts_ms":9000,"you_said":"Here's the program","suggested":"Based on what you said about X, here's how this maps to it","why":"Ties the offer to stated pain, raising perceived relevance"},
+    {"ts_ms":21000,"you_said":"Shall we lock it in?","suggested":"Let's get you started today — I'll send the agreement now, sound good?","why":"A confident, specific ask reduces decision friction"}
+  ],
+  "summary": "Solid discovery and composure; tighten pitch timing and the closing ask."
+}
